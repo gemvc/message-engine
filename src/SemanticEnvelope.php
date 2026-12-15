@@ -44,6 +44,16 @@ final readonly class SemanticEnvelope
         return new self($snapshot);
     }
 
+    /** Read the validated status without copying the payload. */
+    public function status(): int
+    {
+        $status = $this->snapshot->status;
+        if (!is_int($status)) {
+            throw new \LogicException('Invalid envelope status.');
+        }
+        return $status;
+    }
+
     public function value(): stdClass
     {
         $copy = self::copyValue($this->snapshot, 0);

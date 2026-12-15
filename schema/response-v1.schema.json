@@ -1,0 +1,107 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "GemvcResponse v1",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "version",
+        "status",
+        "code",
+        "data",
+        "errors",
+        "meta"
+    ],
+    "properties": {
+        "version": {
+            "const": 1
+        },
+        "status": {
+            "type": "integer",
+            "minimum": 200,
+            "maximum": 599,
+            "not": {
+                "enum": [
+                    204,
+                    205,
+                    304
+                ]
+            }
+        },
+        "code": {
+            "$ref": "#/$defs/code"
+        },
+        "data": {},
+        "errors": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "code",
+                    "message"
+                ],
+                "properties": {
+                    "code": {
+                        "$ref": "#/$defs/code"
+                    },
+                    "message": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "field": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        },
+        "meta": {
+            "type": "object"
+        }
+    },
+    "allOf": [
+        {
+            "if": {
+                "properties": {
+                    "status": {
+                        "maximum": 299
+                    }
+                }
+            },
+            "then": {
+                "properties": {
+                    "errors": {
+                        "maxItems": 0
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "properties": {
+                    "status": {
+                        "minimum": 400
+                    }
+                }
+            },
+            "then": {
+                "properties": {
+                    "errors": {
+                        "minItems": 1
+                    },
+                    "data": {
+                        "type": "null"
+                    }
+                }
+            }
+        }
+    ],
+    "$defs": {
+        "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+        }
+    }
+}

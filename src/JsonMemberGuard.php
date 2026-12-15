@@ -68,9 +68,14 @@ final class JsonMemberGuard
             if ($object) {
                 $start = $offset;
                 self::stringEnd($json, $offset);
-                $key = json_decode(substr($json, $start, $offset - $start), false, 2, JSON_THROW_ON_ERROR);
-                if (!is_string($key)) {
-                    throw new LogicException('Invalid validated JSON member.');
+                // Plain UTF-8 keys are already validated by the native parser.
+                // Decode only keys containing escapes, preserving equivalence.
+                $key = substr($json, $start + 1, $offset - $start - 2);
+                if (str_contains($key, '\\')) {
+                    $key = json_decode('"' . $key . '"', false, 2, JSON_THROW_ON_ERROR);
+                    if (!is_string($key)) {
+                        throw new LogicException('Invalid validated JSON member.');
+                    }
                 }
                 // Prefix avoids PHP coercion of numeric string keys.
                 $index = ':' . $key;

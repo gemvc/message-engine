@@ -57,67 +57,12 @@ final readonly class Envelope
         if ($checkMembers) {
             JsonMemberGuard::enforce($json);
         }
-        if (!$wire instanceof stdClass) {
-            throw new InvalidArgumentException('Expected an envelope object.');
+        $wire = EnvelopeValidation::validate($wire);
+        if ($wire->status !== $httpStatus) {
+            throw new InvalidArgumentException('Response status mismatch.');
         }
-        $keys = array_keys(get_object_vars($wire));
-        sort($keys);
-        if ($keys !== ['code', 'data', 'errors', 'meta', 'status', 'version']
-            || $wire->version !== 1 || !is_int($wire->status)
-            || $wire->status !== $httpStatus || !is_string($wire->code)
-            || !is_array($wire->errors) || !$wire->meta instanceof stdClass) {
-            throw new InvalidArgumentException('Invalid protocol envelope.');
-        }
-        $status = $wire->status;
-        $code = $wire->code;
-        $data = $wire->data;
-        $errors = $wire->errors;
-        if ($status < 200 || $status > 599 || in_array($status, [204, 205, 304], true)) {
-            throw new InvalidArgumentException('Unsupported response status.');
-        }
-        self::validateCode($code);
-        if (!array_is_list($errors)) {
-            throw new InvalidArgumentException('Errors must be a list.');
-        }
-        if (($status < 300 && $errors !== []) || ($status >= 400 && ($errors === [] || $data !== null))) {
-            throw new InvalidArgumentException('Status and payload are inconsistent.');
-        }
-        foreach ($errors as $error) {
-            if (!$error instanceof stdClass) {
-                throw new InvalidArgumentException('Error must be an object.');
-            }
-            $fields = get_object_vars($error);
-            if (array_diff(array_keys($fields), ['code', 'message', 'field']) !== []
-                || !is_string($fields['code'] ?? null)
-                || !is_string($fields['message'] ?? null)
-                || $fields['message'] === ''
-                || (array_key_exists('field', $fields) && (!is_string($fields['field']) || $fields['field'] === ''))) {
-                throw new InvalidArgumentException('Invalid error object.');
-            }
-            self::validateCode($fields['code']);
-        }
-        self::validateNumbers($wire);
+        EnvelopeValidation::validateNumbers($wire);
         return $wire;
-    }
-
-    private static function validateCode(string $code): void
-    {
-        if (!preg_match('/\A[A-Z][A-Z0-9_]{0,63}\z/D', $code)) {
-            throw new InvalidArgumentException('Invalid response code.');
-        }
-    }
-
-    private static function validateNumbers(mixed $value): void
-    {
-        if (is_int($value) || is_float($value)) {
-            if (!is_finite((float) $value) || (floor((float) $value) === (float) $value && abs($value) > 9007199254740991)) {
-                throw new InvalidArgumentException('Unsafe JSON number; use a string for large identifiers.');
-            }
-        } elseif (is_array($value) || $value instanceof stdClass) {
-            foreach ($value instanceof stdClass ? get_object_vars($value) : $value as $item) {
-                self::validateNumbers($item);
-            }
-        }
     }
 
     public function isSuccessful(): bool

@@ -10,15 +10,58 @@ use stdClass;
 final readonly class Envelope
 {
     private string $json;
+    private stdClass $wire;
+    public int $status;
+    public string $code;
 
     /** @param array<mixed> $errors */
     public function __construct(
-        public int $status,
-        public string $code,
+        int $status,
+        string $code,
         mixed $data = null,
         array $errors = [],
         ?stdClass $meta = null,
     ) {
+        $json = json_encode((object) [
+            'version' => 1, 'status' => $status, 'code' => $code,
+            'data' => $data, 'errors' => $errors, 'meta' => $meta ?? new stdClass(),
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION, 64);
+        $this->initialize($json, $status);
+    }
+
+    /** Decode once, validate and retain the original wire bytes. */
+    public static function fromJson(string $json, int $httpStatus, int $maxBytes = 1048576): self
+    {
+        if ($maxBytes < 1 || strlen($json) > $maxBytes) {
+            throw new InvalidArgumentException('Response body exceeds limit.');
+        }
+        // Private construction path; no externally supplied prevalidated object.
+        $instance = (new \ReflectionClass(self::class))->newInstanceWithoutConstructor();
+        $instance->initialize($json, $httpStatus, true);
+        return $instance;
+    }
+
+    private function initialize(string $json, int $httpStatus, bool $checkMembers = false): void
+    {
+        $wire = json_decode($json, false, 64, JSON_THROW_ON_ERROR);
+        if ($checkMembers) {
+            JsonMemberGuard::enforce($json);
+        }
+        if (!$wire instanceof stdClass) {
+            throw new InvalidArgumentException('Expected an envelope object.');
+        }
+        $keys = array_keys(get_object_vars($wire));
+        sort($keys);
+        if ($keys !== ['code', 'data', 'errors', 'meta', 'status', 'version']
+            || $wire->version !== 1 || !is_int($wire->status)
+            || $wire->status !== $httpStatus || !is_string($wire->code)
+            || !is_array($wire->errors) || !$wire->meta instanceof stdClass) {
+            throw new InvalidArgumentException('Invalid protocol envelope.');
+        }
+        $status = $wire->status;
+        $code = $wire->code;
+        $data = $wire->data;
+        $errors = $wire->errors;
         if ($status < 200 || $status > 599 || in_array($status, [204, 205, 304], true)) {
             throw new InvalidArgumentException('Unsupported response status.');
         }
@@ -29,7 +72,6 @@ final readonly class Envelope
         if (($status < 300 && $errors !== []) || ($status >= 400 && ($errors === [] || $data !== null))) {
             throw new InvalidArgumentException('Status and payload are inconsistent.');
         }
-        $normalized = [];
         foreach ($errors as $error) {
             if (!$error instanceof stdClass) {
                 throw new InvalidArgumentException('Error must be an object.');
@@ -43,20 +85,12 @@ final readonly class Envelope
                 throw new InvalidArgumentException('Invalid error object.');
             }
             self::validateCode($fields['code']);
-            $normalized[] = $error;
         }
-        $wire = (object) [
-            'version' => 1,
-            'status' => $status,
-            'code' => $code,
-            'data' => $data,
-            'errors' => $normalized,
-            'meta' => $meta ?? new stdClass(),
-        ];
-        $json = json_encode($wire, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION, 64);
-        $snapshot = json_decode($json, false, 64, JSON_THROW_ON_ERROR);
-        self::validateNumbers($snapshot);
+        self::validateNumbers($wire);
+        $this->status = $status;
+        $this->code = $code;
         $this->json = $json;
+        $this->wire = $wire;
     }
 
     private static function validateCode(string $code): void
@@ -91,13 +125,13 @@ final readonly class Envelope
 
     public function data(): mixed
     {
-        return $this->snapshot()->data;
+        return self::copy($this->wire->data);
     }
 
     /** @return array<mixed> */
     public function errors(): array
     {
-        $errors = $this->snapshot()->errors;
+        $errors = self::copy($this->wire->errors);
         if (!is_array($errors)) {
             throw new \LogicException('Invalid internal error snapshot.');
         }
@@ -106,19 +140,26 @@ final readonly class Envelope
 
     public function meta(): stdClass
     {
-        $meta = $this->snapshot()->meta;
+        $meta = self::copy($this->wire->meta);
         if (!$meta instanceof stdClass) {
             throw new \LogicException('Invalid internal metadata snapshot.');
         }
         return $meta;
     }
 
-    private function snapshot(): stdClass
+    /** Deep defensive copy; scalar strings use PHP copy-on-write. */
+    private static function copy(mixed $value): mixed
     {
-        $snapshot = json_decode($this->json, false, 64, JSON_THROW_ON_ERROR);
-        if (!$snapshot instanceof stdClass) {
-            throw new \LogicException('Invalid internal envelope snapshot.');
+        if ($value instanceof stdClass) {
+            $result = new stdClass();
+            foreach (get_object_vars($value) as $key => $item) {
+                $result->{(string) $key} = self::copy($item);
+            }
+            return $result;
         }
-        return $snapshot;
+        if (is_array($value)) {
+            return array_map(self::copy(...), $value);
+        }
+        return $value;
     }
 }

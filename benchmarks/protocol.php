@@ -127,7 +127,7 @@ $decoder = new Decoder();
 $encoder = new Encoder();
 $results = [];
 // Benchmark-only access to the actual numeric validator; no production API change.
-$numericValidation = new ReflectionMethod(Envelope::class, 'validateNumbers');
+$numericValidation = new ReflectionMethod(\Gemvc\GemvcResponse\EnvelopeValidation::class, 'validateNumbers');
 $secret = str_repeat('b', 32); // Synthetic benchmark key, never a deployment credential.
 $flags = JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION;
 foreach ([1024, 10240, 102400, 1048576] as $target) {

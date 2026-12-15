@@ -30,3 +30,8 @@ jobs:
         run: |
           php benchmarks/aes-profile.php
           USE_ZEND_ALLOC=0 php benchmarks/aes-profile.php
+
+      - name: Constrained PHP worker memory profile
+        run: |
+          php -d memory_limit=32M benchmarks/aes-profile.php
+          php -d memory_limit=64M benchmarks/protocol.php

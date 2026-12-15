@@ -30,7 +30,7 @@ final class JsonSecurityTest extends TestCase
 
     public function testSeparateObjectScopesAndEscapes(): void
     {
-        $body = self::body('[{"x":"a\"b\\c"},{"x":"{ } , : [ ]"},{"1":1,"01":2}]');
+        $body = self::body(json_encode([(object) ['x'=>'a"b\c'], (object) ['x'=>'{ } , : [ ]'], (object) ['1'=>1, '01'=>2]], JSON_THROW_ON_ERROR));
         $value = (new Decoder())->decode($body, 200, GemvcResponse::mediaType())->data();
         self::assertSame('a"b\c', $value[0]->x);
         self::assertSame('{ } , : [ ]', $value[1]->x);

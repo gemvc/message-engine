@@ -86,6 +86,37 @@ function decryptFixture(string $packet, string $key, string $aad): string
     return $body;
 }
 
+// Detached HTTP metadata simulation; ciphertext remains a raw binary body.
+function encryptDetached(string $body, string $key, string $aad): array
+{
+    $nonce = random_bytes(12);
+    $tag = '';
+    $cipher = openssl_encrypt($body, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $nonce, $tag, $aad, 16);
+    if ($cipher === false || strlen($tag) !== 16) {
+        throw new RuntimeException('Detached encryption failed.');
+    }
+    return [$cipher, base64_encode($nonce), base64_encode($tag)];
+}
+
+function decryptDetached(array $message, string $key, string $aad): string
+{
+    [$cipher, $nonceHeader, $tagHeader] = $message;
+    if (strlen($cipher) > 1048576 || strlen($nonceHeader) !== 16 || strlen($tagHeader) !== 24) {
+        throw new RuntimeException('Invalid detached fixture size.');
+    }
+    $nonce = base64_decode($nonceHeader, true);
+    $tag = base64_decode($tagHeader, true);
+    if ($nonce === false || strlen($nonce) !== 12 || $tag === false || strlen($tag) !== 16
+        || base64_encode($nonce) !== $nonceHeader || base64_encode($tag) !== $tagHeader) {
+        throw new RuntimeException('Invalid detached fixture metadata.');
+    }
+    $body = openssl_decrypt($cipher, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $nonce, $tag, $aad);
+    if ($body === false) {
+        throw new RuntimeException('Invalid detached fixture authentication.');
+    }
+    return $body;
+}
+
 if (!extension_loaded('openssl') || !in_array('aes-256-gcm', openssl_get_cipher_methods(), true)) {
     throw new RuntimeException('Benchmark requires OpenSSL AES-256-GCM.');
 }
@@ -138,7 +169,35 @@ foreach ([1024, 10240, 102400, 1048576] as $target) {
             }
         }
     }
+    $detached = encryptDetached($body, $aesKey, $aad);
+    if (decryptDetached($detached, $aesKey, $aad) !== $body) {
+        throw new RuntimeException('Detached round-trip mismatch.');
+    }
+    $badCipher = $detached[0];
+    $badCipher[0] = $badCipher[0] ^ "\x01";
+    foreach ([
+        [[$badCipher, $detached[1], $detached[2]], $aesKey, $aad],
+        [[$detached[0], base64_encode(base64_decode($detached[1], true) ^ str_repeat("\x01", 12)), $detached[2]], $aesKey, $aad],
+        [[$detached[0], $detached[1], base64_encode(base64_decode($detached[2], true) ^ str_repeat("\x01", 16))], $aesKey, $aad],
+        [$detached, $aesKey, $aad . '|changed'],
+        [$detached, $aesKey ^ str_repeat("\x01", 32), $aad],
+    ] as [$badMessage, $badKey, $badAad]) {
+        try {
+            decryptDetached($badMessage, $badKey, $badAad);
+            throw new LogicException('Invalid detached fixture accepted.');
+        } catch (RuntimeException $exception) {
+            if ($exception->getMessage() !== 'Invalid detached fixture authentication.') {
+                throw $exception;
+            }
+        }
+    }
+    unset($badCipher, $badMessage, $badKey, $badAad);
     $operations = [
+        'aes_detached_encrypt' => static fn() => encryptDetached($body, $aesKey, $aad),
+        'aes_detached_decrypt' => static fn() => decryptDetached($detached, $aesKey, $aad),
+        'aes_detached_native_decode' => static fn() => validateNativeFixture(decryptDetached($detached, $aesKey, $aad), $numericValidation),
+        'aes_detached_strict_decode' => static fn() => $decoder->decode(decryptDetached($detached, $aesKey, $aad), 200, 'application/vnd.gemvc+json'),
+        'aes_detached_strict_decode_and_access' => static fn() => $decoder->decode(decryptDetached($detached, $aesKey, $aad), 200, 'application/vnd.gemvc+json')->data(),
         'aes256gcm_encrypt' => static fn() => encryptFixture($body, $aesKey, $aad),
         'aes256gcm_decrypt' => static fn() => decryptFixture($packet, $aesKey, $aad),
         'aes256gcm_native_decode' => static fn() => validateNativeFixture(decryptFixture($packet, $aesKey, $aad), $numericValidation),
@@ -215,7 +274,35 @@ foreach ([10, 100, 1000, 2500] as $count) {
             }
         }
     }
+    $detached = encryptDetached($body, $aesKey, $aad);
+    if (decryptDetached($detached, $aesKey, $aad) !== $body) {
+        throw new RuntimeException('Detached round-trip mismatch.');
+    }
+    $badCipher = $detached[0];
+    $badCipher[0] = $badCipher[0] ^ "\x01";
+    foreach ([
+        [[$badCipher, $detached[1], $detached[2]], $aesKey, $aad],
+        [[$detached[0], base64_encode(base64_decode($detached[1], true) ^ str_repeat("\x01", 12)), $detached[2]], $aesKey, $aad],
+        [[$detached[0], $detached[1], base64_encode(base64_decode($detached[2], true) ^ str_repeat("\x01", 16))], $aesKey, $aad],
+        [$detached, $aesKey, $aad . '|changed'],
+        [$detached, $aesKey ^ str_repeat("\x01", 32), $aad],
+    ] as [$badMessage, $badKey, $badAad]) {
+        try {
+            decryptDetached($badMessage, $badKey, $badAad);
+            throw new LogicException('Invalid detached fixture accepted.');
+        } catch (RuntimeException $exception) {
+            if ($exception->getMessage() !== 'Invalid detached fixture authentication.') {
+                throw $exception;
+            }
+        }
+    }
+    unset($badCipher, $badMessage, $badKey, $badAad);
     $operations = [
+        'aes_detached_encrypt' => static fn() => encryptDetached($body, $aesKey, $aad),
+        'aes_detached_decrypt' => static fn() => decryptDetached($detached, $aesKey, $aad),
+        'aes_detached_native_decode' => static fn() => validateNativeFixture(decryptDetached($detached, $aesKey, $aad), $numericValidation),
+        'aes_detached_strict_decode' => static fn() => $decoder->decode(decryptDetached($detached, $aesKey, $aad), 200, 'application/vnd.gemvc+json'),
+        'aes_detached_strict_decode_and_access' => static fn() => $decoder->decode(decryptDetached($detached, $aesKey, $aad), 200, 'application/vnd.gemvc+json')->data(),
         'aes256gcm_encrypt' => static fn() => encryptFixture($body, $aesKey, $aad),
         'aes256gcm_decrypt' => static fn() => decryptFixture($packet, $aesKey, $aad),
         'aes256gcm_native_decode' => static fn() => validateNativeFixture(decryptFixture($packet, $aesKey, $aad), $numericValidation),

@@ -24,6 +24,7 @@ final readonly class Decoder
             throw new InvalidArgumentException('Unsupported media type.');
         }
         $value = json_decode($body, false, 64, JSON_THROW_ON_ERROR);
+        JsonMemberGuard::enforce($body);
         if (!$value instanceof stdClass) {
             throw new InvalidArgumentException('Expected an envelope object.');
         }

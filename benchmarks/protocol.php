@@ -52,4 +52,40 @@ foreach ([1024, 10240, 102400, 1048576] as $target) {
     }
     $results[] = $row;
 }
-echo json_encode(['php' => PHP_VERSION, 'os' => PHP_OS_FAMILY, 'fixture' => 'single ASCII string', 'results' => $results, 'process_peak_bytes' => memory_get_peak_usage(true)], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR), PHP_EOL;
+
+foreach ([10, 100, 1000, 2500] as $count) {
+    $data = [];
+    for ($i = 0; $i < $count; ++$i) {
+        $data[] = [
+            'id' => $i,
+            'name' => 'محصول — Produkt — 商品',
+            'active' => $i % 2 === 0,
+            'details' => (object) [
+                'price' => 19.95,
+                'tags' => ['cloud', 'امنیت', '日本語'],
+                'description' => "Escaped \"quotes\" and \\ paths\n",
+                'optional' => null,
+            ],
+        ];
+    }
+    $envelope = new Envelope(200, 'SUCCESS', $data);
+    $body = $encoder->encode($envelope);
+    $native = json_decode($body, false, 64, JSON_THROW_ON_ERROR);
+    $decoded = $decoder->decode($body, 200, 'application/vnd.gemvc+json');
+    $iterations = max(10, min(2000, intdiv(4194304, strlen($body))));
+    $operations = [
+        'native_encode' => static fn() => json_encode($native, $flags, 64),
+        'native_decode' => static fn() => json_decode($body, false, 64, JSON_THROW_ON_ERROR),
+        'protocol_construct_encode' => static fn() => $encoder->encode(new Envelope(200, 'SUCCESS', $data)),
+        'protocol_cached_encode' => static fn() => $encoder->encode($envelope),
+        'protocol_decode' => static fn() => $decoder->decode($body, 200, 'application/vnd.gemvc+json'),
+        'protocol_data_access' => static fn() => $decoded->data(),
+        'protocol_decode_and_access' => static fn() => $decoder->decode($body, 200, 'application/vnd.gemvc+json')->data(),
+    ];
+    $row = ['fixture' => 'nested multilingual records', 'records' => $count, 'wire_bytes' => strlen($body), 'iterations_per_round' => $iterations];
+    foreach ($operations as $name => $operation) {
+        $row[$name] = measure($operation, $iterations);
+    }
+    $results[] = $row;
+}
+echo json_encode(['php' => PHP_VERSION, 'os' => PHP_OS_FAMILY, 'default_fixture' => 'single ASCII string', 'results' => $results, 'process_peak_bytes' => memory_get_peak_usage(true)], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR), PHP_EOL;

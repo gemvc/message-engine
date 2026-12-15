@@ -21,12 +21,21 @@ final readonly class Envelope
         mixed $data = null,
         array $errors = [],
         ?stdClass $meta = null,
+        ?string $rawJson = null,
+        int $maxBytes = 1048576,
     ) {
-        $json = json_encode((object) [
+        $json = $rawJson ?? json_encode((object) [
             'version' => 1, 'status' => $status, 'code' => $code,
             'data' => $data, 'errors' => $errors, 'meta' => $meta ?? new stdClass(),
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION, 64);
-        $this->initialize($json, $status);
+        if ($rawJson !== null && ($maxBytes < 1 || strlen($json) > $maxBytes)) {
+            throw new InvalidArgumentException('Response body exceeds limit.');
+        }
+        $wire = self::validate($json, $status, $rawJson !== null);
+        $this->status = $status;
+        $this->code = $wire->code;
+        $this->json = $json;
+        $this->wire = $wire;
     }
 
     /** Decode once, validate and retain the original wire bytes. */
@@ -35,13 +44,11 @@ final readonly class Envelope
         if ($maxBytes < 1 || strlen($json) > $maxBytes) {
             throw new InvalidArgumentException('Response body exceeds limit.');
         }
-        // Private construction path; no externally supplied prevalidated object.
-        $instance = (new \ReflectionClass(self::class))->newInstanceWithoutConstructor();
-        $instance->initialize($json, $httpStatus, true);
-        return $instance;
+        return new self($httpStatus, 'SUCCESS', rawJson: $json, maxBytes: $maxBytes);
     }
 
-    private function initialize(string $json, int $httpStatus, bool $checkMembers = false): void
+    /** @return stdClass&object{code: string} */
+    private static function validate(string $json, int $httpStatus, bool $checkMembers): stdClass
     {
         $wire = json_decode($json, false, 64, JSON_THROW_ON_ERROR);
         if ($checkMembers) {
@@ -87,10 +94,7 @@ final readonly class Envelope
             self::validateCode($fields['code']);
         }
         self::validateNumbers($wire);
-        $this->status = $status;
-        $this->code = $code;
-        $this->json = $json;
-        $this->wire = $wire;
+        return $wire;
     }
 
     private static function validateCode(string $code): void

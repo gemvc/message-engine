@@ -29,13 +29,16 @@ final class JsonMemberGuard
         ++$offset;
         $length = strlen($json);
         while ($offset < $length) {
-            $char = $json[$offset++];
-            if ($char === '"') {
+            // Scan ordinary bytes in native code; only escapes require PHP work.
+            $offset += strcspn($json, "\"\\", $offset);
+            if ($offset >= $length) {
+                break;
+            }
+            if ($json[$offset] === '"') {
+                ++$offset;
                 return;
             }
-            if ($char === '\\') {
-                ++$offset;
-            }
+            $offset += 2; // escape and escaped byte, syntax already validated
         }
         throw new LogicException('Invalid validated JSON string.');
     }

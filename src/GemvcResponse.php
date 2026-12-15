@@ -7,6 +7,8 @@ use Gemvc\Response\Contracts\ResponseInterface;
 use Gemvc\Response\Contracts\DocumentableResponseInterface;
 use Gemvc\Response\Contracts\ResponseDocSpec;
 use stdClass;
+use Gemvc\GemvcResponse\Payload\RawPayload;
+use Gemvc\GemvcResponse\Transport\Http\BufferedResponse;
 
 final readonly class GemvcResponse implements ResponseInterface, DocumentableResponseInterface
 {
@@ -49,40 +51,25 @@ final readonly class GemvcResponse implements ResponseInterface, DocumentableRes
         return self::mediaType();
     }
 
+    private function httpAdapter(): BufferedResponse
+    {
+        return new BufferedResponse(new RawPayload($this->envelope->json()), $this->getStatusCode(), self::mediaType());
+    }
+
     /** @return array<string, string> */
     public function getHeaders(): array
     {
-        return [
-            'Content-Type' => self::mediaType(),
-            'Cache-Control' => 'no-store',
-            'X-Content-Type-Options' => 'nosniff',
-        ];
+        return $this->httpAdapter()->getHeaders();
     }
 
     public function show(): void
     {
-        http_response_code($this->getStatusCode());
-        foreach ($this->getHeaders() as $name => $value) {
-            header($name . ': ' . $value, true);
-        }
-        echo $this->envelope->json();
+        $this->httpAdapter()->show();
     }
 
     public function showSwoole(object $response): void
     {
-        if (!is_callable([$response, 'status']) || !is_callable([$response, 'header']) || !is_callable([$response, 'end'])) {
-            throw new \InvalidArgumentException('Invalid native response object.');
-        }
-        $status = $this->getStatusCode();
-        if ($status === 209 || $status === 210) {
-            $response->status($status, $status === 209 ? 'Updated' : 'Deleted');
-        } else {
-            $response->status($status);
-        }
-        foreach ($this->getHeaders() as $name => $value) {
-            $response->header($name, $value);
-        }
-        $response->end($this->envelope->json());
+        $this->httpAdapter()->showSwoole($response);
     }
 
     public static function documentExample(mixed $example, int $statusCode = 200): ResponseDocSpec

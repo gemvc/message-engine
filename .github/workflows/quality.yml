@@ -22,3 +22,6 @@ jobs:
       - run: find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: composer test
       - run: composer phpstan
+
+      - name: Protocol benchmark
+        run: php benchmarks/protocol.php

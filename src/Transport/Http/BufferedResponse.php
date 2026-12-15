@@ -28,10 +28,7 @@ final readonly class BufferedResponse implements ResponseInterface
     /** The caller explicitly selects a matching codec and HTTP media type. */
     public static function fromSemantic(SemanticEnvelope $envelope, CodecInterface $codec, string $mediaType): self
     {
-        $status = $envelope->value()->status;
-        if (!is_int($status)) {
-            throw new InvalidArgumentException('Invalid application status.');
-        }
+        $status = $envelope->status();
         return new self(new RawPayload($envelope->encode($codec)), $status, $mediaType);
     }
 

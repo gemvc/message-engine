@@ -6,6 +6,7 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 use Gemvc\GemvcResponse\Decoder;
 use Gemvc\GemvcResponse\Encoder;
 use Gemvc\GemvcResponse\Envelope;
+use Gemvc\GemvcResponse\JsonMemberGuard;
 
 function measure(callable $operation, int $iterations): array
 {
@@ -28,6 +29,9 @@ function measure(callable $operation, int $iterations): array
 $decoder = new Decoder();
 $encoder = new Encoder();
 $results = [];
+// Benchmark-only access to the actual numeric validator; no production API change.
+$numericValidation = new ReflectionMethod(Envelope::class, 'validateNumbers');
+$secret = str_repeat('b', 32); // Synthetic benchmark key, never a deployment credential.
 $flags = JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION;
 foreach ([1024, 10240, 102400, 1048576] as $target) {
     $base = new Envelope(200, 'SUCCESS', '');
@@ -42,6 +46,10 @@ foreach ([1024, 10240, 102400, 1048576] as $target) {
     $operations = [
         'native_encode' => static fn() => json_encode($native, $flags, 64),
         'native_decode' => static fn() => json_decode($body, false, 64, JSON_THROW_ON_ERROR),
+        'duplicate_member_scan' => static fn() => JsonMemberGuard::enforce($body),
+        'numeric_validation' => static fn() => $numericValidation->invoke(null, $native),
+        'body_sha256' => static fn() => hash('sha256', $body),
+        'family_sign_primitives' => static fn() => hash_hmac('sha256', "POST\n/api/Product/list\n1700000000\n" . hash('sha256', $body), $secret),
         'protocol_construct_encode' => static fn() => $encoder->encode(new Envelope(200, 'SUCCESS', $data)),
         'protocol_cached_encode' => static fn() => $encoder->encode($envelope),
         'protocol_decode' => static fn() => $decoder->decode($body, 200, 'application/vnd.gemvc+json'),
@@ -76,6 +84,10 @@ foreach ([10, 100, 1000, 2500] as $count) {
     $operations = [
         'native_encode' => static fn() => json_encode($native, $flags, 64),
         'native_decode' => static fn() => json_decode($body, false, 64, JSON_THROW_ON_ERROR),
+        'duplicate_member_scan' => static fn() => JsonMemberGuard::enforce($body),
+        'numeric_validation' => static fn() => $numericValidation->invoke(null, $native),
+        'body_sha256' => static fn() => hash('sha256', $body),
+        'family_sign_primitives' => static fn() => hash_hmac('sha256', "POST\n/api/Product/list\n1700000000\n" . hash('sha256', $body), $secret),
         'protocol_construct_encode' => static fn() => $encoder->encode(new Envelope(200, 'SUCCESS', $data)),
         'protocol_cached_encode' => static fn() => $encoder->encode($envelope),
         'protocol_decode' => static fn() => $decoder->decode($body, 200, 'application/vnd.gemvc+json'),

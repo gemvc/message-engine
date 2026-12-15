@@ -41,6 +41,11 @@ function experimentalDecode(string $body, string $signature, string $secret, Ref
         throw new RuntimeException('Fixture exceeds size limit.');
     }
     verifyFixture($body, $signature, $secret);
+    return validateNativeFixture($body, $numeric);
+}
+
+function validateNativeFixture(string $body, ReflectionMethod $numeric): mixed
+{
     $wire = json_decode($body, false, 64, JSON_THROW_ON_ERROR);
     if (!$wire instanceof stdClass) {
         throw new RuntimeException('Invalid fixture envelope.');
@@ -56,6 +61,36 @@ function experimentalDecode(string $body, string $signature, string $secret, Ref
     $numeric->invoke(null, $wire);
     return $wire;
 }
+
+// Benchmark-only AEAD framing: 12-byte nonce, 16-byte tag, raw ciphertext.
+function encryptFixture(string $body, string $key, string $aad): string
+{
+    $nonce = random_bytes(12);
+    $tag = '';
+    $ciphertext = openssl_encrypt($body, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $nonce, $tag, $aad, 16);
+    if ($ciphertext === false || strlen($tag) !== 16) {
+        throw new RuntimeException('Fixture encryption failed.');
+    }
+    return $nonce . $tag . $ciphertext;
+}
+
+function decryptFixture(string $packet, string $key, string $aad): string
+{
+    if (strlen($packet) < 28 || strlen($packet) > 1048576 + 28) {
+        throw new RuntimeException('Invalid encrypted fixture size.');
+    }
+    $body = openssl_decrypt(substr($packet, 28), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, substr($packet, 0, 12), substr($packet, 12, 16), $aad);
+    if ($body === false) {
+        throw new RuntimeException('Invalid encrypted fixture authentication.');
+    }
+    return $body;
+}
+
+if (!extension_loaded('openssl') || !in_array('aes-256-gcm', openssl_get_cipher_methods(), true)) {
+    throw new RuntimeException('Benchmark requires OpenSSL AES-256-GCM.');
+}
+$aesKey = random_bytes(32);
+$aad = 'gemvc-benchmark|v1|response|200|application/vnd.gemvc+json';
 
 $decoder = new Decoder();
 $encoder = new Encoder();
@@ -87,7 +122,27 @@ foreach ([1024, 10240, 102400, 1048576] as $target) {
             throw $exception;
         }
     }
+    $packet = encryptFixture($body, $aesKey, $aad);
+    if (decryptFixture($packet, $aesKey, $aad) !== $body || strlen($packet) !== strlen($body) + 28) {
+        throw new RuntimeException('AEAD round-trip mismatch.');
+    }
+    $tampered = $packet;
+    $tampered[28] = $tampered[28] ^ "\x01";
+    foreach ([[$tampered, $aesKey, $aad], [$packet, $aesKey, $aad . '|changed'], [$packet, $aesKey ^ str_repeat("\x01", 32), $aad]] as [$badPacket, $badKey, $badAad]) {
+        try {
+            decryptFixture($badPacket, $badKey, $badAad);
+            throw new LogicException('Invalid encrypted fixture accepted.');
+        } catch (RuntimeException $exception) {
+            if ($exception->getMessage() !== 'Invalid encrypted fixture authentication.') {
+                throw $exception;
+            }
+        }
+    }
     $operations = [
+        'aes256gcm_encrypt' => static fn() => encryptFixture($body, $aesKey, $aad),
+        'aes256gcm_decrypt' => static fn() => decryptFixture($packet, $aesKey, $aad),
+        'aes256gcm_native_decode' => static fn() => validateNativeFixture(decryptFixture($packet, $aesKey, $aad), $numericValidation),
+        'aes256gcm_strict_decode' => static fn() => $decoder->decode(decryptFixture($packet, $aesKey, $aad), 200, 'application/vnd.gemvc+json'),
         'signed_strict_decode' => static function () use ($body, $signature, $secret, $decoder) {
             verifyFixture($body, $signature, $secret);
             return $decoder->decode($body, 200, 'application/vnd.gemvc+json');
@@ -144,7 +199,27 @@ foreach ([10, 100, 1000, 2500] as $count) {
             throw $exception;
         }
     }
+    $packet = encryptFixture($body, $aesKey, $aad);
+    if (decryptFixture($packet, $aesKey, $aad) !== $body || strlen($packet) !== strlen($body) + 28) {
+        throw new RuntimeException('AEAD round-trip mismatch.');
+    }
+    $tampered = $packet;
+    $tampered[28] = $tampered[28] ^ "\x01";
+    foreach ([[$tampered, $aesKey, $aad], [$packet, $aesKey, $aad . '|changed'], [$packet, $aesKey ^ str_repeat("\x01", 32), $aad]] as [$badPacket, $badKey, $badAad]) {
+        try {
+            decryptFixture($badPacket, $badKey, $badAad);
+            throw new LogicException('Invalid encrypted fixture accepted.');
+        } catch (RuntimeException $exception) {
+            if ($exception->getMessage() !== 'Invalid encrypted fixture authentication.') {
+                throw $exception;
+            }
+        }
+    }
     $operations = [
+        'aes256gcm_encrypt' => static fn() => encryptFixture($body, $aesKey, $aad),
+        'aes256gcm_decrypt' => static fn() => decryptFixture($packet, $aesKey, $aad),
+        'aes256gcm_native_decode' => static fn() => validateNativeFixture(decryptFixture($packet, $aesKey, $aad), $numericValidation),
+        'aes256gcm_strict_decode' => static fn() => $decoder->decode(decryptFixture($packet, $aesKey, $aad), 200, 'application/vnd.gemvc+json'),
         'signed_strict_decode' => static function () use ($body, $signature, $secret, $decoder) {
             verifyFixture($body, $signature, $secret);
             return $decoder->decode($body, 200, 'application/vnd.gemvc+json');

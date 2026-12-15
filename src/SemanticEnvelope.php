@@ -36,41 +36,7 @@ final readonly class SemanticEnvelope
 
     public static function fromValue(mixed $value): self
     {
-        if (!$value instanceof stdClass) {
-            throw new InvalidArgumentException('Expected an envelope object.');
-        }
-        $keys = array_keys(get_object_vars($value));
-        sort($keys);
-        if ($keys !== ['code', 'data', 'errors', 'meta', 'status', 'version']
-            || $value->version !== 1 || !is_int($value->status)
-            || !is_string($value->code) || !is_array($value->errors)
-            || !array_is_list($value->errors) || !$value->meta instanceof stdClass) {
-            throw new InvalidArgumentException('Invalid protocol envelope.');
-        }
-        // Preserve the v1 application status vocabulary, without HTTP I/O.
-        $status = $value->status;
-        if ($status < 200 || $status > 599 || in_array($status, [204, 205, 304], true)) {
-            throw new InvalidArgumentException('Unsupported application status.');
-        }
-        self::validateCode($value->code);
-        if (($status < 300 && $value->errors !== [])
-            || ($status >= 400 && ($value->errors === [] || $value->data !== null))) {
-            throw new InvalidArgumentException('Status and payload are inconsistent.');
-        }
-        foreach ($value->errors as $error) {
-            if (!$error instanceof stdClass) {
-                throw new InvalidArgumentException('Error must be an object.');
-            }
-            $fields = get_object_vars($error);
-            if (array_diff(array_keys($fields), ['code', 'message', 'field']) !== []
-                || !is_string($fields['code'] ?? null)
-                || !is_string($fields['message'] ?? null)
-                || $fields['message'] === ''
-                || (array_key_exists('field', $fields) && (!is_string($fields['field']) || $fields['field'] === ''))) {
-                throw new InvalidArgumentException('Invalid error object.');
-            }
-            self::validateCode($fields['code']);
-        }
+        $value = EnvelopeValidation::validate($value);
         $snapshot = self::copyValue($value, 0);
         if (!$snapshot instanceof stdClass) {
             throw new \LogicException('Invalid envelope snapshot.');
@@ -97,13 +63,6 @@ final readonly class SemanticEnvelope
         return self::fromValue($codec->decode($bytes));
     }
 
-    private static function validateCode(string $code): void
-    {
-        if (!preg_match('/\A[A-Z][A-Z0-9_]{0,63}\z/D', $code)) {
-            throw new InvalidArgumentException('Invalid response code.');
-        }
-    }
-
     private static function copyValue(mixed $value, int $depth): mixed
     {
         if ($depth >= 64) {
@@ -119,9 +78,7 @@ final readonly class SemanticEnvelope
             return $value;
         }
         if (is_int($value) || is_float($value)) {
-            if (!is_finite((float) $value) || (floor((float) $value) === (float) $value && abs($value) > 9007199254740991)) {
-                throw new InvalidArgumentException('Unsafe structured number.');
-            }
+            EnvelopeValidation::validateNumber($value);
             return $value;
         }
         if (is_array($value) && array_is_list($value)) {

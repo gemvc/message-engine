@@ -1,0 +1,17 @@
+{
+    "name": "gemvc/response-gemvc",
+    "description": "Native application communication standard for GEMVC, STCMS and GEMVC Mesh.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.5",
+        "gemvc/response-contracts": "^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Gemvc\\GemvcResponse\\": "src/"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

@@ -23,3 +23,7 @@ GemvcResponse defines application response semantics, not a network protocol or 
 7. Run conformance, security and constrained-memory benchmarks before release.
 
 No automatic trusted-decoder bypass. Encryption does not establish semantic validity. Do not expose family secrets to browsers. No claim that non-JSON codecs or non-HTTP adapters already exist.
+
+## Neutral semantic model implementation
+
+SemanticEnvelope provides an immutable structured value snapshot and explicit CodecInterface encode/decode. It preserves the v1 numeric status vocabulary for compatibility, but does not emit HTTP or invoke JSON. Lists are PHP list arrays; maps are plain stdClass objects. RawPayload, StreamPayload and DatagramPayload do not require a semantic envelope. The original Envelope/Encoder/Decoder/GemvcResponse remain the legacy JSON/HTTP compatibility profile; consolidation of shared validation and migration of the JSON codec to response-json remain pending. No new transport implementation is implied.

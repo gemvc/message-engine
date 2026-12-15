@@ -1,6 +1,6 @@
 # Encrypted transport v1 — draft
 
-Optional server-to-server protection for GemvcResponse. Not a replacement for HTTPS, authorization, mesh identity or GEMVC InternalTrust. No browser secrets. The response package owns only the AEAD primitive; host integration owns identity, replay and policy.
+Optional server-to-server protection for GemvcResponse. Not a replacement for HTTPS, authorization, mesh identity or GEMVC InternalTrust. No browser secrets. The optional gemvc/helper ^1.2 package owns the AEAD primitive. HelperAes256GcmAdapter implements the shared EncryptionInterface; the legacy Aes256Gcm facade delegates to it. Host integration owns identity, replay and policy. Message encryption is not required for raw payloads or streams.
 
 ## Wire proposal
 - AES-256-GCM via PHP OpenSSL, exactly 32 raw key bytes.

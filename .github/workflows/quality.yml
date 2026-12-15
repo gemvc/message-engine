@@ -18,13 +18,7 @@ jobs:
           php-version: '8.5'
           coverage: none
       - run: composer validate --strict
-      - name: Install dependencies (development branch only)
-        if: github.ref == 'refs/heads/develop/protocol-v1'
-        run: |
-          composer require 'gemvc/response-contracts:dev-main#552e3ea64c42efaf848442b69144d8964415e0d5 as 1.1.0' --no-interaction --no-update
-          composer install --no-interaction --prefer-dist
-      - name: Install stable dependencies (release gate)
-        if: github.ref != 'refs/heads/develop/protocol-v1'
+      - name: Install stable dependencies
         run: composer install --no-interaction --prefer-dist
       - run: find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: composer test

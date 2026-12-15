@@ -11,6 +11,7 @@ final readonly class Envelope
 {
     private string $json;
 
+    /** @param array<mixed> $errors */
     public function __construct(
         public int $status,
         public string $code,
@@ -72,7 +73,7 @@ final readonly class Envelope
                 throw new InvalidArgumentException('Unsafe JSON number; use a string for large identifiers.');
             }
         } elseif (is_array($value) || $value instanceof stdClass) {
-            foreach ($value as $item) {
+            foreach ($value instanceof stdClass ? get_object_vars($value) : $value as $item) {
                 self::validateNumbers($item);
             }
         }
@@ -93,18 +94,31 @@ final readonly class Envelope
         return $this->snapshot()->data;
     }
 
+    /** @return array<mixed> */
     public function errors(): array
     {
-        return $this->snapshot()->errors;
+        $errors = $this->snapshot()->errors;
+        if (!is_array($errors)) {
+            throw new \LogicException('Invalid internal error snapshot.');
+        }
+        return $errors;
     }
 
     public function meta(): stdClass
     {
-        return $this->snapshot()->meta;
+        $meta = $this->snapshot()->meta;
+        if (!$meta instanceof stdClass) {
+            throw new \LogicException('Invalid internal metadata snapshot.');
+        }
+        return $meta;
     }
 
     private function snapshot(): stdClass
     {
-        return json_decode($this->json, false, 64, JSON_THROW_ON_ERROR);
+        $snapshot = json_decode($this->json, false, 64, JSON_THROW_ON_ERROR);
+        if (!$snapshot instanceof stdClass) {
+            throw new \LogicException('Invalid internal envelope snapshot.');
+        }
+        return $snapshot;
     }
 }

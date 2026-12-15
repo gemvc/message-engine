@@ -1,0 +1,55 @@
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+use Gemvc\GemvcResponse\Decoder;
+use Gemvc\GemvcResponse\Encoder;
+use Gemvc\GemvcResponse\Envelope;
+
+function measure(callable $operation, int $iterations): array
+{
+    for ($i = 0; $i < min(20, $iterations); ++$i) {
+        $operation();
+    }
+    $samples = [];
+    for ($round = 0; $round < 5; ++$round) {
+        $start = hrtime(true);
+        for ($i = 0; $i < $iterations; ++$i) {
+            $operation();
+        }
+        $samples[] = (hrtime(true) - $start) / $iterations / 1000;
+    }
+    sort($samples);
+    $median = $samples[2];
+    return ['median_us_per_message' => round($median, 3), 'messages_per_second' => round(1000000 / max($median, 0.001), 1), 'rounds_us' => array_map(static fn(float $v): float => round($v, 3), $samples)];
+}
+
+$decoder = new Decoder();
+$encoder = new Encoder();
+$results = [];
+$flags = JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION;
+foreach ([1024, 10240, 102400, 1048576] as $target) {
+    $base = new Envelope(200, 'SUCCESS', '');
+    $data = str_repeat('x', $target - strlen($base->json()));
+    $envelope = new Envelope(200, 'SUCCESS', $data);
+    $body = $encoder->encode($envelope);
+    if (strlen($body) !== $target) {
+        throw new RuntimeException('Unexpected fixture size.');
+    }
+    $native = json_decode($body, false, 64, JSON_THROW_ON_ERROR);
+    $iterations = max(10, min(5000, intdiv(16777216, $target)));
+    $operations = [
+        'native_encode' => static fn() => json_encode($native, $flags, 64),
+        'native_decode' => static fn() => json_decode($body, false, 64, JSON_THROW_ON_ERROR),
+        'protocol_construct_encode' => static fn() => $encoder->encode(new Envelope(200, 'SUCCESS', $data)),
+        'protocol_cached_encode' => static fn() => $encoder->encode($envelope),
+        'protocol_decode' => static fn() => $decoder->decode($body, 200, 'application/vnd.gemvc+json'),
+    ];
+    $row = ['wire_bytes' => $target, 'iterations_per_round' => $iterations];
+    foreach ($operations as $name => $operation) {
+        $row[$name] = measure($operation, $iterations);
+    }
+    $results[] = $row;
+}
+echo json_encode(['php' => PHP_VERSION, 'os' => PHP_OS_FAMILY, 'fixture' => 'single ASCII string', 'results' => $results, 'process_peak_bytes' => memory_get_peak_usage(true)], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR), PHP_EOL;

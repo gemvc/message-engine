@@ -33,7 +33,11 @@ final readonly class Envelope
         }
         $wire = self::validate($json, $status, $rawJson !== null);
         $this->status = $status;
-        $this->code = $wire->code;
+        $validatedCode = $wire->code;
+        if (!is_string($validatedCode)) {
+            throw new \LogicException('Invalid internal response code.');
+        }
+        $this->code = $validatedCode;
         $this->json = $json;
         $this->wire = $wire;
     }
@@ -47,7 +51,6 @@ final readonly class Envelope
         return new self($httpStatus, 'SUCCESS', rawJson: $json, maxBytes: $maxBytes);
     }
 
-    /** @return stdClass&object{code: string} */
     private static function validate(string $json, int $httpStatus, bool $checkMembers): stdClass
     {
         $wire = json_decode($json, false, 64, JSON_THROW_ON_ERROR);

@@ -26,6 +26,37 @@ function measure(callable $operation, int $iterations): array
     return ['median_us_per_message' => round($median, 3), 'messages_per_second' => round(1000000 / max($median, 0.001), 1), 'rounds_us' => array_map(static fn(float $v): float => round($v, 3), $samples)];
 }
 
+// Experimental benchmark only: NOT an authorization or production decoder.
+function verifyFixture(string $body, string $signature, string $secret): void
+{
+    $expected = hash_hmac('sha256', "POST\n/api/Product/list\n1700000000\n" . hash('sha256', $body), $secret);
+    if (!hash_equals($expected, $signature)) {
+        throw new RuntimeException('Invalid fixture signature.');
+    }
+}
+
+function experimentalDecode(string $body, string $signature, string $secret, ReflectionMethod $numeric): mixed
+{
+    if (strlen($body) > 1048576) {
+        throw new RuntimeException('Fixture exceeds size limit.');
+    }
+    verifyFixture($body, $signature, $secret);
+    $wire = json_decode($body, false, 64, JSON_THROW_ON_ERROR);
+    if (!$wire instanceof stdClass) {
+        throw new RuntimeException('Invalid fixture envelope.');
+    }
+    $keys = array_keys(get_object_vars($wire));
+    sort($keys);
+    // Success-only fixture profile; not a general protocol validator.
+    if ($keys !== ['code', 'data', 'errors', 'meta', 'status', 'version']
+        || $wire->version !== 1 || $wire->status !== 200 || $wire->code !== 'SUCCESS'
+        || $wire->errors !== [] || !$wire->meta instanceof stdClass) {
+        throw new RuntimeException('Invalid fixture envelope.');
+    }
+    $numeric->invoke(null, $wire);
+    return $wire;
+}
+
 $decoder = new Decoder();
 $encoder = new Encoder();
 $results = [];
@@ -43,7 +74,26 @@ foreach ([1024, 10240, 102400, 1048576] as $target) {
     }
     $native = json_decode($body, false, 64, JSON_THROW_ON_ERROR);
     $iterations = max(10, min(5000, intdiv(16777216, $target)));
+    $signature = hash_hmac('sha256', "POST\n/api/Product/list\n1700000000\n" . hash('sha256', $body), $secret);
+    $experimental = experimentalDecode($body, $signature, $secret, $numericValidation);
+    if (json_encode($experimental, $flags, 64) !== json_encode($native, $flags, 64)) {
+        throw new RuntimeException('Experimental result mismatch.');
+    }
+    try {
+        experimentalDecode($body . ' ', $signature, $secret, $numericValidation);
+        throw new LogicException('Tampered fixture was accepted.');
+    } catch (RuntimeException $exception) {
+        if ($exception->getMessage() !== 'Invalid fixture signature.') {
+            throw $exception;
+        }
+    }
     $operations = [
+        'signed_strict_decode' => static function () use ($body, $signature, $secret, $decoder) {
+            verifyFixture($body, $signature, $secret);
+            return $decoder->decode($body, 200, 'application/vnd.gemvc+json');
+        },
+        'experimental_signed_native' => static fn() => experimentalDecode($body, $signature, $secret, $numericValidation),
+        'experimental_signed_native_data' => static fn() => experimentalDecode($body, $signature, $secret, $numericValidation)->data,
         'native_encode' => static fn() => json_encode($native, $flags, 64),
         'native_decode' => static fn() => json_decode($body, false, 64, JSON_THROW_ON_ERROR),
         'duplicate_member_scan' => static fn() => JsonMemberGuard::enforce($body),
@@ -81,7 +131,26 @@ foreach ([10, 100, 1000, 2500] as $count) {
     $native = json_decode($body, false, 64, JSON_THROW_ON_ERROR);
     $decoded = $decoder->decode($body, 200, 'application/vnd.gemvc+json');
     $iterations = max(10, min(2000, intdiv(4194304, strlen($body))));
+    $signature = hash_hmac('sha256', "POST\n/api/Product/list\n1700000000\n" . hash('sha256', $body), $secret);
+    $experimental = experimentalDecode($body, $signature, $secret, $numericValidation);
+    if (json_encode($experimental, $flags, 64) !== json_encode($native, $flags, 64)) {
+        throw new RuntimeException('Experimental result mismatch.');
+    }
+    try {
+        experimentalDecode($body . ' ', $signature, $secret, $numericValidation);
+        throw new LogicException('Tampered fixture was accepted.');
+    } catch (RuntimeException $exception) {
+        if ($exception->getMessage() !== 'Invalid fixture signature.') {
+            throw $exception;
+        }
+    }
     $operations = [
+        'signed_strict_decode' => static function () use ($body, $signature, $secret, $decoder) {
+            verifyFixture($body, $signature, $secret);
+            return $decoder->decode($body, 200, 'application/vnd.gemvc+json');
+        },
+        'experimental_signed_native' => static fn() => experimentalDecode($body, $signature, $secret, $numericValidation),
+        'experimental_signed_native_data' => static fn() => experimentalDecode($body, $signature, $secret, $numericValidation)->data,
         'native_encode' => static fn() => json_encode($native, $flags, 64),
         'native_decode' => static fn() => json_decode($body, false, 64, JSON_THROW_ON_ERROR),
         'duplicate_member_scan' => static fn() => JsonMemberGuard::enforce($body),

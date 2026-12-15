@@ -31,6 +31,19 @@ final class ProtocolTest extends TestCase
         self::assertSame(42, $envelope->data()->id);
     }
 
+    public function testDecodedSnapshotIsolationAndWirePreservation(): void
+    {
+        $body = '{"version":1, "status":200,"code":"SUCCESS","data":{"nested":[{"id":42}]},"errors":[],"meta":{"context":{"id":7}}}';
+        $envelope = (new Decoder())->decode($body, 200, GemvcResponse::mediaType());
+        $data = $envelope->data();
+        $data->nested[0]->id = 99;
+        $meta = $envelope->meta();
+        $meta->context->id = 99;
+        self::assertSame(42, $envelope->data()->nested[0]->id);
+        self::assertSame(7, $envelope->meta()->context->id);
+        self::assertSame($body, $envelope->json());
+    }
+
     public function testValidationError(): void
     {
         $response = GemvcResponse::error(422, 'INVALID_EMAIL', 'Invalid email.', 'email');

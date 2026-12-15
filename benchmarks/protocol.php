@@ -80,7 +80,7 @@ foreach ([1024, 10240, 102400, 1048576] as $target) {
         throw new RuntimeException('Experimental result mismatch.');
     }
     try {
-        experimentalDecode($body . ' ', $signature, $secret, $numericValidation);
+        experimentalDecode(str_replace('"SUCCESS"', '"SUCCESX"', $body), $signature, $secret, $numericValidation);
         throw new LogicException('Tampered fixture was accepted.');
     } catch (RuntimeException $exception) {
         if ($exception->getMessage() !== 'Invalid fixture signature.') {
@@ -137,7 +137,7 @@ foreach ([10, 100, 1000, 2500] as $count) {
         throw new RuntimeException('Experimental result mismatch.');
     }
     try {
-        experimentalDecode($body . ' ', $signature, $secret, $numericValidation);
+        experimentalDecode(str_replace('"SUCCESS"', '"SUCCESX"', $body), $signature, $secret, $numericValidation);
         throw new LogicException('Tampered fixture was accepted.');
     } catch (RuntimeException $exception) {
         if ($exception->getMessage() !== 'Invalid fixture signature.') {

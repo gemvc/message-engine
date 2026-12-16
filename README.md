@@ -2,7 +2,7 @@
 
 Native opt-in application communication model for GEMVC, STCMS and GEMVC Mesh. PHP 8.5+.
 
-**0.1.0 Developer Preview:** initial opt-in API, not a production-stable wire standard.
+**1.2.0 Developer Preview:** initial opt-in API, not a production-stable wire standard.
 
 ## Architecture
 
@@ -14,6 +14,16 @@ Native opt-in application communication model for GEMVC, STCMS and GEMVC Mesh. P
 - HelperAes256GcmAdapter: optional gemvc/helper ^1.2 integration.
 - Transport/Http: buffered send/receive and streaming emission.
 - GemvcResponse, Envelope, Encoder and Decoder: JSON/HTTP v1 compatibility API.
+
+## Installation
+
+```bash
+composer require gemvc/response-gemvc:^1.2
+```
+
+Optional authenticated encryption: `composer require gemvc/helper:^1.2` (requires ext-openssl).
+
+The package release number 1.2.0 is distinct from the draft JSON envelope wire version 1. The earlier 1.1.0 tag points to the initial scaffold and should not be used as an implementation release.
 
 ## Usage
 
@@ -43,7 +53,7 @@ Classic SAPI and proxies must be configured for streaming without output bufferi
 
 Run composer test, composer phpstan and php benchmarks/protocol.php. CI also runs constrained-memory benchmarks. CI installs stable response-contracts ^1.1 directly. The shared HTTP smoke suite passes on PHP 8.5 built-in HTTP server, PHP 8.5-FPM behind nginx, and OpenSwoole 26.11.1, including a 100 MiB stream under a 32 MiB PHP memory limit. Runtime-only installation is tested separately without Helper. This memory limit is not a process RSS limit.
 
-Qualification baseline: 87 PHPUnit tests, 182 assertions, no PHPUnit notices, PHPStan level 9 without errors. See [runtime qualification CI](https://github.com/gemvc/response-gemvc/actions/runs/49681595805).
+Qualification baseline: 87 PHPUnit tests, 182 assertions, no PHPUnit notices, PHPStan level 9 without errors. See [runtime qualification CI](https://github.com/gemvc/response-gemvc/actions/runs/49683280616).
 
 ## Security and integration
 

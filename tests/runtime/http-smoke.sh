@@ -1,10 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 tmp="$(mktemp -d)"
-php -d memory_limit=32M -d output_buffering=0 -d zlib.output_compression=0 -S 127.0.0.1:18765 tests/runtime/router.php >"$tmp/server.log" 2>&1 &
-pid=$!
-trap 'kill "$pid" 2>/dev/null || true; cat "$tmp/server.log"; rm -rf "$tmp"' EXIT
-base=http://127.0.0.1:18765
+pid=''
+cleanup() {
+  if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi
+  if [ -f "$tmp/server.log" ]; then cat "$tmp/server.log"; fi
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+base="${HTTP_TEST_BASE:-http://127.0.0.1:18765}"
+if [ -z "${HTTP_TEST_BASE:-}" ]; then
+  case "${HTTP_TEST_RUNTIME:-cli}" in
+    cli) php -d memory_limit=32M -d output_buffering=0 -d zlib.output_compression=0 -S 127.0.0.1:18765 tests/runtime/router.php >"$tmp/server.log" 2>&1 & ;;
+    openswoole) php -d memory_limit=32M tests/runtime/swoole-server.php >"$tmp/server.log" 2>&1 & ;;
+    *) echo "Unsupported runtime" >&2; exit 1 ;;
+  esac
+  pid=$!
+fi
 for i in $(seq 1 50); do
   if curl --silent --fail "$base/json" > /dev/null; then break; fi
   sleep 0.1

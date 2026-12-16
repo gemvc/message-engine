@@ -41,7 +41,7 @@ Classic SAPI and proxies must be configured for streaming without output bufferi
 
 ## Verification
 
-Run composer test, composer phpstan and php benchmarks/protocol.php. CI also runs constrained-memory benchmarks. The development branch temporarily aliases the unreleased contracts commit; stable installation is a separate release gate.
+Run composer test, composer phpstan and php benchmarks/protocol.php. CI also runs constrained-memory benchmarks. CI installs stable response-contracts ^1.1 directly and includes an HTTP smoke test using the PHP built-in server, including a 100 MiB stream under a 32 MiB PHP memory limit. Runtime-only installation is tested separately without Helper.
 
 ## Security and integration
 

@@ -20,7 +20,7 @@
         "gemvc/helper": "^1.2"
     },
     "scripts": {
-        "test": "phpunit --bootstrap vendor/autoload.php --display-phpunit-notices --fail-on-phpunit-notice tests",
+        "test": "@php scripts/test.php",
         "phpstan": "phpstan analyse --configuration=phpstan.neon --no-progress"
     },
     "suggest": {

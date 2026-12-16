@@ -8,6 +8,7 @@ use Gemvc\GemvcResponse\SemanticEnvelope;
 use Gemvc\Response\Contracts\CodecInterface;
 use Gemvc\Response\Contracts\ResponseInterface;
 use InvalidArgumentException;
+use RuntimeException;
 
 /** HTTP adapter for already encoded, bounded bytes. No implicit codec or encryption. */
 final readonly class BufferedResponse implements ResponseInterface
@@ -67,13 +68,20 @@ final readonly class BufferedResponse implements ResponseInterface
             throw new InvalidArgumentException('Invalid native response object.');
         }
         if ($this->status === 209 || $this->status === 210) {
-            $response->status($this->status, $this->status === 209 ? 'Updated' : 'Deleted');
+            $accepted = $response->status($this->status, $this->status === 209 ? 'Updated' : 'Deleted');
         } else {
-            $response->status($this->status);
+            $accepted = $response->status($this->status);
+        }
+        if ($accepted === false) {
+            throw new RuntimeException('HTTP response status failed.');
         }
         foreach ($this->getHeaders() as $name => $value) {
-            $response->header($name, $value);
+            if ($response->header($name, $value) === false) {
+                throw new RuntimeException('HTTP response header failed.');
+            }
         }
-        $response->end($this->payload->bytes);
+        if ($response->end($this->payload->bytes) === false) {
+            throw new RuntimeException('HTTP response emission failed.');
+        }
     }
 }

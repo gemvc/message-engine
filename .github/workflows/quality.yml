@@ -36,3 +36,12 @@ jobs:
         run: |
           php -d memory_limit=32M benchmarks/aes-profile.php
           php -d memory_limit=64M benchmarks/protocol.php
+
+      - name: Real HTTP SAPI smoke
+        run: bash tests/runtime/http-smoke.sh
+
+      - name: Runtime dependencies only
+        run: |
+          composer install --no-dev --no-interaction --prefer-dist
+          php -r 'require "vendor/autoload.php"; if (class_exists("Gemvc\\Helper\\Crypto\\Aes256Gcm")) exit(1); $p = new Gemvc\GemvcResponse\Payload\RawPayload("raw"); if ($p->bytes !== "raw") exit(1);'
+          bash tests/runtime/http-smoke.sh

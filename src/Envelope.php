@@ -28,10 +28,10 @@ final readonly class Envelope
             'version' => 1, 'status' => $status, 'code' => $code,
             'data' => $data, 'errors' => $errors, 'meta' => $meta ?? new stdClass(),
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION, 64);
-        if ($rawJson !== null && ($maxBytes < 1 || strlen($json) > $maxBytes)) {
+        if ($maxBytes < 1 || strlen($json) > $maxBytes) {
             throw new InvalidArgumentException('Response body exceeds limit.');
         }
-        $wire = self::validate($json, $status, $rawJson !== null);
+        $wire = self::validate($json, $status);
         $this->status = $status;
         $validatedCode = $wire->code;
         if (!is_string($validatedCode)) {
@@ -51,12 +51,10 @@ final readonly class Envelope
         return new self($httpStatus, 'SUCCESS', rawJson: $json, maxBytes: $maxBytes);
     }
 
-    private static function validate(string $json, int $httpStatus, bool $checkMembers): stdClass
+    private static function validate(string $json, int $httpStatus): stdClass
     {
         $wire = json_decode($json, false, 64, JSON_THROW_ON_ERROR);
-        if ($checkMembers) {
-            JsonMemberGuard::enforce($json);
-        }
+        JsonMemberGuard::enforce($json);
         $wire = EnvelopeValidation::validate($wire);
         if ($wire->status !== $httpStatus) {
             throw new InvalidArgumentException('Response status mismatch.');

@@ -2,7 +2,7 @@
 
 Native opt-in application communication model for GEMVC, STCMS and GEMVC Mesh. PHP 8.5+.
 
-**Development preview:** stable dependency resolution and runtime qualification are required before release.
+**0.1.0 Developer Preview:** initial opt-in API, not a production-stable wire standard.
 
 ## Architecture
 
@@ -41,10 +41,12 @@ Classic SAPI and proxies must be configured for streaming without output bufferi
 
 ## Verification
 
-Run composer test, composer phpstan and php benchmarks/protocol.php. CI also runs constrained-memory benchmarks. CI installs stable response-contracts ^1.1 directly and includes an HTTP smoke test using the PHP built-in server, including a 100 MiB stream under a 32 MiB PHP memory limit. Runtime-only installation is tested separately without Helper.
+Run composer test, composer phpstan and php benchmarks/protocol.php. CI also runs constrained-memory benchmarks. CI installs stable response-contracts ^1.1 directly. The shared HTTP smoke suite passes on PHP 8.5 built-in HTTP server, PHP 8.5-FPM behind nginx, and OpenSwoole 26.11.1, including a 100 MiB stream under a 32 MiB PHP memory limit. Runtime-only installation is tested separately without Helper. This memory limit is not a process RSS limit.
+
+Qualification baseline: 87 PHPUnit tests, 182 assertions, no PHPUnit notices, PHPStan level 9 without errors. See [runtime qualification CI](https://github.com/gemvc/response-gemvc/actions/runs/49681595805).
 
 ## Security and integration
 
 Use HTTPS and existing GEMVC identity/authorization. Optional AEAD does not replace key lifecycle, authenticated context, replay protection or transport security. Never send server secrets to browsers. HTTP clients must bound network reads before buffered decoding. Codec implementations must enforce their own parsing limits and reject ambiguous input.
 
-See docs/PROTOCOL.md, docs/TRANSPORT-INDEPENDENCE.md, docs/STREAMING-ARCHITECTURE.md, docs/ENCRYPTED-TRANSPORT.md and docs/ECOSYSTEM-REUSE.md. Actual SAPI/OpenSwoole, cross-language codecs, GEMVC/STCMS/Mesh integration and stable release qualification remain separate gates.
+See docs/PROTOCOL.md, docs/TRANSPORT-INDEPENDENCE.md, docs/STREAMING-ARCHITECTURE.md, docs/ENCRYPTED-TRANSPORT.md and docs/ECOSYSTEM-REUSE.md. Cross-language codec conformance, GEMVC/STCMS/Mesh integration, socket transports, encrypted-stream framing, host replay protection and independent security qualification remain outside this preview.

@@ -50,6 +50,18 @@ final class JsonSecurityTest extends TestCase
         (new Decoder())->decode(self::body('"'."\xff".'"'), 200, GemvcResponse::mediaType());
     }
 
+    public function testOutgoingSizeLimit(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new \Gemvc\GemvcResponse\Envelope(200, 'SUCCESS', str_repeat('x', 128), maxBytes: 64);
+    }
+
+    public function testInvalidOutgoingLimit(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new \Gemvc\GemvcResponse\Envelope(200, 'SUCCESS', maxBytes: 0);
+    }
+
     private static function body(string $data): string
     {
         return '{"version":1,"status":200,"code":"SUCCESS","data":'.$data.',"errors":[],"meta":{}}';

@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-use Gemvc\GemvcResponse\Encryption\Aes256Gcm;
-use Gemvc\GemvcResponse\Encryption\EncryptedMessage;
+use Gemvc\MessageEngine\Encryption\Aes256Gcm;
+use Gemvc\MessageEngine\Encryption\EncryptedMessage;
 use PHPUnit\Framework\TestCase;
 
 final class EncryptionTest extends TestCase

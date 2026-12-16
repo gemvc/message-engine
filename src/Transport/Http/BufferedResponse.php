@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Gemvc\GemvcResponse\Transport\Http;
+namespace Gemvc\MessageEngine\Transport\Http;
 
-use Gemvc\GemvcResponse\Payload\RawPayload;
-use Gemvc\GemvcResponse\SemanticEnvelope;
+use Gemvc\MessageEngine\Payload\RawPayload;
+use Gemvc\MessageEngine\SemanticEnvelope;
 use Gemvc\Response\Contracts\CodecInterface;
 use Gemvc\Response\Contracts\ResponseInterface;
 use InvalidArgumentException;

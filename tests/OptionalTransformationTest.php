@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-use Gemvc\GemvcResponse\Payload\StructuredPayload;
-use Gemvc\GemvcResponse\Security\EncryptionPolicy;
-use Gemvc\GemvcResponse\Security\MessageProtection;
-use Gemvc\GemvcResponse\Security\ProtectedPayload;
+use Gemvc\MessageEngine\Payload\StructuredPayload;
+use Gemvc\MessageEngine\Security\EncryptionPolicy;
+use Gemvc\MessageEngine\Security\MessageProtection;
+use Gemvc\MessageEngine\Security\ProtectedPayload;
 use Gemvc\Response\Contracts\CodecInterface;
 use Gemvc\Response\Contracts\EncryptionInterface;
 use PHPUnit\Framework\TestCase;

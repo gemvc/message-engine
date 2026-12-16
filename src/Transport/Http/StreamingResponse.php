@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace Gemvc\GemvcResponse\Transport\Http;
+namespace Gemvc\MessageEngine\Transport\Http;
 
-use Gemvc\GemvcResponse\Payload\StreamPayload;
+use Gemvc\MessageEngine\Payload\StreamPayload;
 use Gemvc\Response\Contracts\ResponseInterface;
 use InvalidArgumentException;
 use RuntimeException;

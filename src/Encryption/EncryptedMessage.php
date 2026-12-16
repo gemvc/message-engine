@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Gemvc\GemvcResponse\Encryption;
+namespace Gemvc\MessageEngine\Encryption;
 
 use InvalidArgumentException;
 

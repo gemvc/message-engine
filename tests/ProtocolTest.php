@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-use Gemvc\GemvcResponse\Decoder;
-use Gemvc\GemvcResponse\Encoder;
-use Gemvc\GemvcResponse\Envelope;
-use Gemvc\GemvcResponse\GemvcResponse;
+use Gemvc\MessageEngine\Decoder;
+use Gemvc\MessageEngine\Encoder;
+use Gemvc\MessageEngine\Envelope;
+use Gemvc\MessageEngine\GemvcResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

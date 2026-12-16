@@ -1,27 +1,27 @@
 {
-    "name": "gemvc/response-gemvc",
-    "description": "Native application communication standard for GEMVC, STCMS and GEMVC Mesh.",
+    "name": "gemvc/message-engine",
+    "description": "Transport-independent application messaging engine for PHP, GEMVC, STCMS and GEMVC Mesh.",
     "type": "library",
     "license": "MIT",
     "require": {
-        "php": "^8.5",
+        "php": "^8.2",
         "gemvc/response-contracts": "^1.1"
     },
     "autoload": {
         "psr-4": {
-            "Gemvc\\GemvcResponse\\": "src/"
+            "Gemvc\\MessageEngine\\": "src/"
         }
     },
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require-dev": {
-        "phpunit/phpunit": "^12.0",
+        "phpunit/phpunit": "^11.5 || ^12.0",
         "phpstan/phpstan": "^2.1",
         "gemvc/helper": "^1.2"
     },
     "scripts": {
-        "test": "phpunit --bootstrap vendor/autoload.php --display-phpunit-notices --fail-on-phpunit-notice tests",
-        "phpstan": "phpstan analyse --level=9 src --no-progress"
+        "test": "@php scripts/test.php",
+        "phpstan": "phpstan analyse --configuration=phpstan.neon --no-progress"
     },
     "suggest": {
         "gemvc/helper": "Optional AES-256-GCM adapter; install ^1.2 with ext-openssl."

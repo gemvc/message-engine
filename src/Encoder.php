@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Gemvc\GemvcResponse;
+namespace Gemvc\MessageEngine;
 
 final class Encoder
 {

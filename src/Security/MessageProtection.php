@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Gemvc\GemvcResponse\Security;
+namespace Gemvc\MessageEngine\Security;
 
 use Gemvc\Response\Contracts\EncryptionInterface;
 

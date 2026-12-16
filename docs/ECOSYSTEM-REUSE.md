@@ -13,6 +13,6 @@ Use existing GEMVC packages before introducing any new format implementation. Ke
 - response-html, response-file, response-mcp: existing repositories; inspect on demand.
 
 ## Integration rule
-Extend the owning format package when a missing capability is required, rather than copying format logic into response-gemvc. A future neutral codec contract may be shared through response-contracts after compatibility review. JSON remains the reference implementation. A format is registered for bidirectional encrypted communication only after lossless mapping, strict decoding, bounded resources, malformed-input handling and cross-codec conformance are proven. Output-only format adapters must not be advertised as reversible codecs.
+Extend the owning format package when a missing capability is required, rather than copying format logic into message-engine. A future neutral codec contract may be shared through response-contracts after compatibility review. JSON remains the reference implementation. A format is registered for bidirectional encrypted communication only after lossless mapping, strict decoding, bounded resources, malformed-input handling and cross-codec conformance are proven. Output-only format adapters must not be advertised as reversible codecs.
 
 Composer installation and release compatibility must be verified before pinning optional dependencies. No new required format dependencies in this step.

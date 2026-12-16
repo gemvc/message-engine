@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-use Gemvc\GemvcResponse\Envelope;
-use Gemvc\GemvcResponse\SemanticEnvelope;
+use Gemvc\MessageEngine\Envelope;
+use Gemvc\MessageEngine\SemanticEnvelope;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

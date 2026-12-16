@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Gemvc\GemvcResponse\Payload;
+namespace Gemvc\MessageEngine\Payload;
 
 use Closure;
 use Generator;

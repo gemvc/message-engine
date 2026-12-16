@@ -2,7 +2,7 @@
 
 Status: accepted architectural direction; implementation migration pending.
 
-GemvcResponse defines application response semantics, not a network protocol or a serialization format. HTTP and JSON remain supported v1 adapters, not mandatory architectural dependencies.
+Message Engine defines application response semantics, not a network protocol or a serialization format. HTTP and JSON remain supported v1 adapters, not mandatory architectural dependencies.
 
 ## Layer ownership
 

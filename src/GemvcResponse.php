@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-namespace Gemvc\GemvcResponse;
+namespace Gemvc\MessageEngine;
 
 use Gemvc\Response\Contracts\ResponseInterface;
 use Gemvc\Response\Contracts\DocumentableResponseInterface;
 use Gemvc\Response\Contracts\ResponseDocSpec;
 use stdClass;
-use Gemvc\GemvcResponse\Payload\RawPayload;
-use Gemvc\GemvcResponse\Transport\Http\BufferedResponse;
+use Gemvc\MessageEngine\Payload\RawPayload;
+use Gemvc\MessageEngine\Transport\Http\BufferedResponse;
 
 final readonly class GemvcResponse implements ResponseInterface, DocumentableResponseInterface
 {

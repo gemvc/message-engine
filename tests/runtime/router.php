@@ -3,11 +3,11 @@ declare(strict_types=1);
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
-use Gemvc\GemvcResponse\GemvcResponse;
-use Gemvc\GemvcResponse\Payload\RawPayload;
-use Gemvc\GemvcResponse\Payload\StreamPayload;
-use Gemvc\GemvcResponse\Transport\Http\BufferedResponse;
-use Gemvc\GemvcResponse\Transport\Http\StreamingResponse;
+use Gemvc\MessageEngine\GemvcResponse;
+use Gemvc\MessageEngine\Payload\RawPayload;
+use Gemvc\MessageEngine\Payload\StreamPayload;
+use Gemvc\MessageEngine\Transport\Http\BufferedResponse;
+use Gemvc\MessageEngine\Transport\Http\StreamingResponse;
 
 switch ($_SERVER['REQUEST_URI'] ?? '/') {
     case '/json':

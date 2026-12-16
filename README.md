@@ -1,8 +1,8 @@
-# GemvcResponse
+# GEMVC Message Engine
 
-Native opt-in application communication model for GEMVC, STCMS and GEMVC Mesh. PHP 8.5+.
+Native opt-in application communication model for GEMVC, STCMS and GEMVC Mesh. PHP 8.2–8.5.
 
-**1.2.0 Developer Preview:** initial opt-in API, not a production-stable wire standard.
+**1.0.0 Developer Preview:** renamed successor to `gemvc/response-gemvc` 1.2.0; not a production-stable wire standard.
 
 ## Architecture
 
@@ -18,18 +18,18 @@ Native opt-in application communication model for GEMVC, STCMS and GEMVC Mesh. P
 ## Installation
 
 ```bash
-composer require gemvc/response-gemvc:^1.2
+composer require gemvc/message-engine:^1.0
 ```
 
 Optional authenticated encryption: `composer require gemvc/helper:^1.2` (requires ext-openssl).
 
-The package release number 1.2.0 is distinct from the draft JSON envelope wire version 1. The earlier 1.1.0 tag points to the initial scaffold and should not be used as an implementation release.
+The new package's release number is distinct from the draft JSON envelope wire version 1. Historical tags 1.1.0 and 1.2.0 belong to the former Composer package `gemvc/response-gemvc`. To migrate, remove the old package, require the new package, and change imports from `Gemvc\GemvcResponse` to `Gemvc\MessageEngine`. The legacy `GemvcResponse` HTTP profile keeps its class name and wire media type. PHP 8.2 compatibility is for existing deployments; choose a security-supported PHP version for production.
 
 ## Usage
 
 ```php
-use Gemvc\GemvcResponse\SemanticEnvelope;
-use Gemvc\GemvcResponse\Transport\Http\BufferedResponse;
+use Gemvc\MessageEngine\SemanticEnvelope;
+use Gemvc\MessageEngine\Transport\Http\BufferedResponse;
 
 $envelope = SemanticEnvelope::create(200, 'SUCCESS', (object) ['id' => 42]);
 $response = BufferedResponse::fromSemantic($envelope, $codec, $mediaType);
@@ -38,8 +38,8 @@ $response = BufferedResponse::fromSemantic($envelope, $codec, $mediaType);
 The host supplies a conforming codec and pins its media type. No default codec or encryption is selected by the neutral core. For the existing JSON/HTTP compatibility profile, use GemvcResponse::ok($data).
 
 ```php
-use Gemvc\GemvcResponse\Payload\StreamPayload;
-use Gemvc\GemvcResponse\Transport\Http\StreamingResponse;
+use Gemvc\MessageEngine\Payload\StreamPayload;
+use Gemvc\MessageEngine\Transport\Http\StreamingResponse;
 
 return new StreamingResponse(new StreamPayload(static function (): Generator {
     yield 'first';
@@ -51,9 +51,9 @@ Classic SAPI and proxies must be configured for streaming without output bufferi
 
 ## Verification
 
-Run composer test, composer phpstan and php benchmarks/protocol.php. CI also runs constrained-memory benchmarks. CI installs stable response-contracts ^1.1 directly. The shared HTTP smoke suite passes on PHP 8.5 built-in HTTP server, PHP 8.5-FPM behind nginx, and OpenSwoole 26.11.1, including a 100 MiB stream under a 32 MiB PHP memory limit. Runtime-only installation is tested separately without Helper. This memory limit is not a process RSS limit.
+Run composer test, composer phpstan and php benchmarks/protocol.php. CI also runs constrained-memory benchmarks. CI installs stable response-contracts ^1.1 directly. CI targets PHP 8.2, 8.3, 8.4 and 8.5 for unit tests, PHPStan, benchmarks, CLI HTTP and FPM/nginx smoke tests. OpenSwoole qualification is on PHP 8.5. The smoke suite includes a 100 MiB stream under a 32 MiB PHP memory limit. Runtime-only installation is tested separately without Helper. This memory limit is not a process RSS limit.
 
-Qualification baseline: 87 PHPUnit tests, 182 assertions, no PHPUnit notices, PHPStan level 9 without errors. See [runtime qualification CI](https://github.com/gemvc/response-gemvc/actions/runs/49683280616).
+Historical 1.2.0 qualification baseline on PHP 8.5: 87 PHPUnit tests, 182 assertions, no PHPUnit notices, PHPStan level 9 without errors. See [runtime qualification CI](https://github.com/gemvc/message-engine/actions/runs/49683280616).
 
 ## Security and integration
 

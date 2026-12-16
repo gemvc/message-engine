@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace Gemvc\GemvcResponse\Encryption;
+namespace Gemvc\MessageEngine\Encryption;
 
-use Gemvc\GemvcResponse\Security\HelperAes256GcmAdapter;
+use Gemvc\MessageEngine\Security\HelperAes256GcmAdapter;
 
 /**
  * Compatibility facade for the detached HTTP message API.

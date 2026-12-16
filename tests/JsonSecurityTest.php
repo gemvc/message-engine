@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-use Gemvc\GemvcResponse\Decoder;
-use Gemvc\GemvcResponse\GemvcResponse;
+use Gemvc\MessageEngine\Decoder;
+use Gemvc\MessageEngine\GemvcResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -53,13 +53,13 @@ final class JsonSecurityTest extends TestCase
     public function testOutgoingSizeLimit(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        new \Gemvc\GemvcResponse\Envelope(200, 'SUCCESS', str_repeat('x', 128), maxBytes: 64);
+        new \Gemvc\MessageEngine\Envelope(200, 'SUCCESS', str_repeat('x', 128), maxBytes: 64);
     }
 
     public function testInvalidOutgoingLimit(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        new \Gemvc\GemvcResponse\Envelope(200, 'SUCCESS', maxBytes: 0);
+        new \Gemvc\MessageEngine\Envelope(200, 'SUCCESS', maxBytes: 0);
     }
 
     private static function body(string $data): string

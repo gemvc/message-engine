@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-use Gemvc\GemvcResponse\GemvcResponse;
-use Gemvc\GemvcResponse\Payload\RawPayload;
-use Gemvc\GemvcResponse\SemanticEnvelope;
-use Gemvc\GemvcResponse\Transport\Http\BufferedResponse;
+use Gemvc\MessageEngine\GemvcResponse;
+use Gemvc\MessageEngine\Payload\RawPayload;
+use Gemvc\MessageEngine\SemanticEnvelope;
+use Gemvc\MessageEngine\Transport\Http\BufferedResponse;
 use Gemvc\Response\Contracts\CodecInterface;
 use PHPUnit\Framework\TestCase;
 
@@ -50,7 +50,7 @@ final class HttpAdapterTest extends TestCase
 
     public function testLegacyWireAndCustomStatus(): void
     {
-        $legacy = new GemvcResponse(new \Gemvc\GemvcResponse\Envelope(209, 'UPDATED'));
+        $legacy = new GemvcResponse(new \Gemvc\MessageEngine\Envelope(209, 'UPDATED'));
         $native = $this->native();
         $legacy->showSwoole($native);
         self::assertSame(209, $native->code);

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use Gemvc\GemvcResponse\SemanticEnvelope;
+use Gemvc\MessageEngine\SemanticEnvelope;
 use Gemvc\Response\Contracts\CodecInterface;
 use PHPUnit\Framework\TestCase;
 

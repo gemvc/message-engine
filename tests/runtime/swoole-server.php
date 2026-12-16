@@ -3,11 +3,11 @@ declare(strict_types=1);
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
-use Gemvc\GemvcResponse\GemvcResponse;
-use Gemvc\GemvcResponse\Payload\RawPayload;
-use Gemvc\GemvcResponse\Payload\StreamPayload;
-use Gemvc\GemvcResponse\Transport\Http\BufferedResponse;
-use Gemvc\GemvcResponse\Transport\Http\StreamingResponse;
+use Gemvc\MessageEngine\GemvcResponse;
+use Gemvc\MessageEngine\Payload\RawPayload;
+use Gemvc\MessageEngine\Payload\StreamPayload;
+use Gemvc\MessageEngine\Transport\Http\BufferedResponse;
+use Gemvc\MessageEngine\Transport\Http\StreamingResponse;
 
 $server = new OpenSwoole\HTTP\Server('127.0.0.1', 18765);
 $server->set(['worker_num' => 1, 'log_level' => 4, 'send_yield' => true, 'buffer_output_size' => 2097152]);

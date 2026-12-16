@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-use Gemvc\GemvcResponse\Payload\RawPayload;
-use Gemvc\GemvcResponse\Payload\DatagramPayload;
-use Gemvc\GemvcResponse\Payload\StreamPayload;
+use Gemvc\MessageEngine\Payload\RawPayload;
+use Gemvc\MessageEngine\Payload\DatagramPayload;
+use Gemvc\MessageEngine\Payload\StreamPayload;
 use PHPUnit\Framework\TestCase;
 
 final class PayloadTest extends TestCase

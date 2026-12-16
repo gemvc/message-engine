@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace Gemvc\GemvcResponse;
+namespace Gemvc\MessageEngine;
 
-use Gemvc\GemvcResponse\Transport\Http\BufferedDecoder;
+use Gemvc\MessageEngine\Transport\Http\BufferedDecoder;
 
 /** Compatibility facade for the JSON/HTTP v1 profile. */
 final readonly class Decoder

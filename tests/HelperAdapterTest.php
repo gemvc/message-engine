@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-use Gemvc\GemvcResponse\Security\HelperAes256GcmAdapter;
-use Gemvc\GemvcResponse\Security\MessageProtection;
-use Gemvc\GemvcResponse\Security\EncryptionPolicy;
-use Gemvc\GemvcResponse\Security\ProtectedPayload;
+use Gemvc\MessageEngine\Security\HelperAes256GcmAdapter;
+use Gemvc\MessageEngine\Security\MessageProtection;
+use Gemvc\MessageEngine\Security\EncryptionPolicy;
+use Gemvc\MessageEngine\Security\ProtectedPayload;
 use PHPUnit\Framework\TestCase;
 
 final class HelperAdapterTest extends TestCase

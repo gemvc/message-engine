@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use Gemvc\GemvcResponse\Transport\Http\BufferedDecoder;
+use Gemvc\MessageEngine\Transport\Http\BufferedDecoder;
 use Gemvc\Response\Contracts\CodecInterface;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;

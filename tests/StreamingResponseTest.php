@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-use Gemvc\GemvcResponse\Payload\StreamPayload;
-use Gemvc\GemvcResponse\Transport\Http\StreamingResponse;
+use Gemvc\MessageEngine\Payload\StreamPayload;
+use Gemvc\MessageEngine\Transport\Http\StreamingResponse;
 use PHPUnit\Framework\TestCase;
 
 final class StreamingResponseTest extends TestCase

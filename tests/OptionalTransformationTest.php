@@ -26,7 +26,7 @@ final class OptionalTransformationTest extends TestCase
     {
         $codec = $this->createMock(CodecInterface::class);
         $codec->method('id')->willReturn('a');
-        $codec->method('encode')->willReturn('bytes');
+        $codec->expects(self::once())->method('encode')->willReturn('bytes');
         $other = $this->createMock(CodecInterface::class);
         $other->method('id')->willReturn('b');
         $other->expects(self::never())->method('decode');

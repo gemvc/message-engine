@@ -45,3 +45,34 @@ jobs:
           composer install --no-dev --no-interaction --prefer-dist
           php -r 'require "vendor/autoload.php"; if (class_exists("Gemvc\\Helper\\Crypto\\Aes256Gcm")) exit(1); $p = new Gemvc\GemvcResponse\Payload\RawPayload("raw"); if ($p->bytes !== "raw") exit(1);'
           bash tests/runtime/http-smoke.sh
+
+  openswoole-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: openswoole
+          coverage: none
+      - run: php --ri openswoole
+      - run: composer install --no-dev --no-interaction --prefer-dist
+      - run: HTTP_TEST_RUNTIME=openswoole bash tests/runtime/http-smoke.sh
+
+  fpm-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+      - run: composer install --no-dev --no-interaction --prefer-dist
+      - name: PHP-FPM and nginx integration
+        run: |
+          set -euo pipefail
+          docker network create gemvc-runtime
+          trap 'docker logs gemvc-fpm || true; docker logs gemvc-nginx || true; docker rm -f gemvc-nginx gemvc-fpm || true; docker network rm gemvc-runtime || true' EXIT
+          docker run -d --name gemvc-fpm --network gemvc-runtime --network-alias fpm -v "$PWD:/app:ro" php:8.5-fpm php-fpm -F -d memory_limit=32M -d output_buffering=0 -d zlib.output_compression=0
+          docker run -d --name gemvc-nginx --network gemvc-runtime -p 127.0.0.1:18765:8080 -v "$PWD/tests/runtime/fpm-nginx.conf:/etc/nginx/nginx.conf:ro" nginx:stable-alpine
+          HTTP_TEST_BASE=http://127.0.0.1:18765 bash tests/runtime/http-smoke.sh
